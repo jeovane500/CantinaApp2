@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CantinaApp — Painel Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:      #080c10;
+      --surface: #0f1620;
+      --card:    #141e2b;
+      --border:  #1e2e42;
+      --accent:  #f5a623;
+      --accent2: #ff6b35;
+      --text:    #e8edf2;
+      --muted:   #5a7a9a;
+      --green:   #2ecc71;
+      --red:     #e74c3c;
+      --font-h:  'Syne', sans-serif;
+      --font-b:  'DM Sans', sans-serif;
+    }
+
+    html, body {
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-b);
+    }
+
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background:
+        radial-gradient(ellipse 60% 50% at 30% 10%, rgba(245,166,35,0.06) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 60% at 80% 90%, rgba(255,107,53,0.05) 0%, transparent 60%);
+      pointer-events: none; z-index: 0;
+    }
+
+    /* ===== ECRÃ DE LOGIN ADMIN ===== */
+    .login-overlay {
+      position: fixed; inset: 0;
+      display: flex; align-items: center; justify-content: center;
+      z-index: 200;
+      background: var(--bg);
+      padding: 24px;
+    }
+
+    .login-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 48px 40px;
+      width: 100%;
+      max-width: 420px;
+      animation: fadeUp 0.5s ease both;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(20px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .login-box .logo {
+      display: flex; align-items: center; gap: 12px;
+      margin-bottom: 32px;
+    }
+
+    .login-box .logo-icon {
+      width: 42px; height: 42px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+    }
+
+    .login-box .logo-name {
+      font-family: var(--font-h);
+      font-size: 20px; font-weight: 800;
+    }
+
+    .login-box .logo-name span { color: var(--accent); }
+
+    .login-box h2 {
+      font-family: var(--font-h);
+      font-size: 26px; font-weight: 800;
+      letter-spacing: -0.5px;
+      margin-bottom: 8px;
+    }
+
+    .login-box p {
+      color: var(--muted);
+      font-size: 14px;
+      margin-bottom: 28px;
+    }
+
+    .field { margin-bottom: 20px; }
+
+    .field label {
+      display: block;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 8px;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .field input, .field select {
+      width: 100%;
+      padding: 13px 16px;
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      color: var(--text);
+      font-family: var(--font-b);
+      font-size: 15px;
+      outline: none;
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+
+    .field input:focus, .field select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(245,166,35,0.1);
+    }
+
+    .field input::placeholder { color: var(--muted); }
+
+    .field select option { background: var(--card); }
+
+    .btn-primary {
+      width: 100%;
+      padding: 15px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border: none;
+      border-radius: 12px;
+      color: #080c10;
+      font-family: var(--font-h);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.2s;
+      box-shadow: 0 8px 24px rgba(245,166,35,0.2);
+    }
+
+    .btn-primary:hover {
+      opacity: 0.9;
+      transform: translateY(-2px);
+    }
+
+    .error-msg {
+      display: none;
+      background: rgba(231,76,60,0.1);
+      border: 1px solid rgba(231,76,60,0.3);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: var(--red);
+      margin-top: 14px;
+      text-align: center;
+    }
+
+    /* ===== PAINEL PRINCIPAL ===== */
+    .painel { display: none; position: relative; z-index: 1; }
+
+    /* NAVBAR */
+    nav {
+      position: sticky; top: 0; z-index: 100;
+      background: rgba(8,12,16,0.92);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      display: flex; align-items: center;
+      justify-content: space-between;
+      height: 68px;
+    }
+
+    .nav-logo {
+      display: flex; align-items: center; gap: 12px;
+      font-family: var(--font-h);
+      font-size: 18px; font-weight: 800;
+    }
+
+    .nav-logo-icon {
+      width: 36px; height: 36px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+    }
+
+    .nav-logo span { color: var(--accent); }
+
+    .admin-badge {
+      padding: 5px 14px;
+      background: rgba(245,166,35,0.1);
+      border: 1px solid rgba(245,166,35,0.25);
+      border-radius: 50px;
+      font-size: 12px;
+      color: var(--accent);
+      letter-spacing: 0.5px;
+      font-weight: 600;
+    }
+
+    .btn-sair {
+      padding: 8px 16px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--muted);
+      font-family: var(--font-b);
+      font-size: 13px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .btn-sair:hover { border-color: var(--red); color: var(--red); }
+
+    /* LAYOUT */
+    .main-layout {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 40px 32px 80px;
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      gap: 28px;
+    }
+
+    /* CARD DO FORMULÁRIO */
+    .form-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 32px 28px;
+      height: fit-content;
+      position: sticky;
+      top: 88px;
+    }
+
+    .form-card h2 {
+      font-family: var(--font-h);
+      font-size: 20px; font-weight: 800;
+      margin-bottom: 6px;
+      letter-spacing: -0.3px;
+    }
+
+    .form-card .sub {
+      color: var(--muted);
+      font-size: 13px;
+      margin-bottom: 28px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .btn-add-produto {
+      width: 100%;
+      padding: 15px;
+      background: linear-gradient(135deg, var(--green), #27ae60);
+      border: none;
+      border-radius: 12px;
+      color: white;
+      font-family: var(--font-h);
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.2s;
+      box-shadow: 0 8px 24px rgba(46,204,113,0.2);
+      margin-top: 4px;
+    }
+
+    .btn-add-produto:hover {
+      opacity: 0.9;
+      transform: translateY(-2px);
+    }
+
+    /* TOAST */
+    .toast {
+      position: fixed;
+      bottom: 24px; right: 24px;
+      background: var(--card);
+      border: 1px solid var(--green);
+      border-radius: 14px;
+      padding: 14px 20px;
+      display: flex; align-items: center; gap: 12px;
+      font-size: 14px;
+      z-index: 999;
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+    }
+
+    .toast.show { transform: translateY(0); opacity: 1; }
+    .toast-icon { font-size: 20px; }
+    .toast-msg strong { display: block; font-size: 14px; }
+    .toast-msg span { font-size: 12px; color: var(--muted); }
+
+    /* LISTA DE PRODUTOS */
+    .lista-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 28px;
+    }
+
+    .lista-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .lista-header h2 {
+      font-family: var(--font-h);
+      font-size: 20px; font-weight: 800;
+    }
+
+    .count-badge {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      padding: 4px 14px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .lista-vazia {
+      text-align: center;
+      padding: 48px 24px;
+      color: var(--muted);
+    }
+
+    .lista-vazia .icon { font-size: 40px; margin-bottom: 12px; display: block; }
+    .lista-vazia p { font-size: 14px; line-height: 1.6; }
+
+    /* Item da lista */
+    .produto-item {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 16px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin-bottom: 10px;
+      animation: fadeCard 0.3s ease both;
+      transition: border-color 0.2s;
+    }
+
+    .produto-item:hover { border-color: rgba(245,166,35,0.2); }
+
+    @keyframes fadeCard {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .produto-item-emoji {
+      width: 42px; height: 42px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    .produto-item-info { flex: 1; min-width: 0; }
+
+    .produto-item-nome {
+      font-family: var(--font-h);
+      font-size: 14px; font-weight: 700;
+      margin-bottom: 3px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .produto-item-meta {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .produto-item-meta span { color: var(--accent); font-weight: 500; }
+
+    .produto-item-preco {
+      font-family: var(--font-h);
+      font-size: 16px; font-weight: 800;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .produto-item-preco small {
+      font-family: var(--font-b);
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+
+    .btn-remover {
+      width: 32px; height: 32px;
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--muted);
+      font-size: 14px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+
+    .btn-remover:hover {
+      border-color: var(--red);
+      color: var(--red);
+      background: rgba(231,76,60,0.08);
+    }
+
+    /* BTN LIMPAR TUDO */
+    .btn-limpar {
+      width: 100%;
+      padding: 11px;
+      background: transparent;
+      border: 1px solid rgba(231,76,60,0.3);
+      border-radius: 10px;
+      color: rgba(231,76,60,0.7);
+      font-family: var(--font-b);
+      font-size: 13px;
+      cursor: pointer;
+      margin-top: 16px;
+      transition: all 0.2s;
+    }
+    img {
+  width: 50px;
+  height: 50px;
+}
+    .btn-limpar:hover {
+      border-color: var(--red);
+      color: var(--red);
+      background: rgba(231,76,60,0.05);
+    }
+
+    /* RESPONSIVO */
+    @media (max-width: 900px) {
+      .main-layout { grid-template-columns: 1fr; padding: 24px 16px 60px; }
+      .form-card { position: static; }
+    }
+
+    @media (max-width: 480px) {
+      nav { padding: 0 16px; }
+      .login-box { padding: 36px 24px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ============================================
+     ECRÃ DE LOGIN ADMIN
+     ============================================ -->
+<div class="login-overlay" id="loginOverlay">
+  <div class="login-box">
+    <div class="logo">
+      <img src="/img/logo.png" alt="logo">
+      <div class="logo-name">Cantina<span>App</span></div>
+    </div>
+    <h2>Painel Admin</h2>
+    <p>Acesso restrito a proprietários de cantinas. Introduz a senha para continuar.</p>
+
+    <div class="field">
+      <label>Senha de Administrador</label>
+      <input
+        type="password"
+        id="senhaAdmin"
+        placeholder="••••"
+        onkeypress="if(event.key==='Enter') verificarSenha()"
+        autofocus
+      />
+    </div>
+
+    <button class="btn-primary" onclick="verificarSenha()">Entrar no Painel →</button>
+
+    <div class="error-msg" id="erroAdmin">❌ Senha incorreta. A redirecionar...</div>
+  </div>
+</div>
+
+<!-- ============================================
+     PAINEL PRINCIPAL
+     ============================================ -->
+<div class="painel" id="painel">
+
+  <!-- NAVBAR -->
+  <nav>
+    <div class="nav-logo">
+      <img src="/img/logo.png" alt="logo">
+      <div>Cantina<span>App</span></div>
+    </div>
+    <div style="display:flex; align-items:center; gap:12px;">
+      <span class="admin-badge">Admin</span>
+      <button class="btn-sair" onclick="sairAdmin()">Sair </button>
+    </div>
+  </nav>
+
+  <!-- LAYOUT PRINCIPAL -->
+  <div class="main-layout">
+
+    <!-- COLUNA ESQUERDA: Formulário -->
+    <div class="form-card">
+      <h2>➕ Adicionar Produto</h2>
+      <p class="sub">O produto ficará disponível automaticamente no site.</p>
+
+      <div class="field">
+        <label>Nome do Produto</label>
+        <input
+          type="text"
+          id="nomeProduto"
+          placeholder="Ex: Frango Assado, Coca-Cola..."
+        />
+      </div>
+
+      <div class="field">
+        <label>Preço (Kz)</label>
+        <input
+          type="number"
+          id="precoProduto"
+          placeholder="Ex: 1500"
+          min="1"
+        />
+      </div>
+
+      <div class="field">
+        <label>Cantina</label>
+        <select id="cantinaProduto">
+          <option value="">— Seleciona uma cantina —</option>
+          <option value="1">🍽️ Cantina Talatona</option>
+          <option value="2">🏪 Cantina Kilamba</option>
+          <option value="3">🍗 Cantina da Zé Maria</option>
+          <option value="4">🛒 Cantina São Paulo</option>
+          <option value="5">🏬 Cantina Viana Centro</option>
+          <option value="6">🧴 Cantina Boa Esperança</option>
+          <option value="7">🍲 Cantina do Mestre Pedro</option>
+          <option value="8">🌊 Cantina Praia do Bispo</option>
+          <option value="9">✈️ Cantina Novo Aeroporto</option>
+          <option value="10">⚡ Cantina Rangel Express</option>
+        </select>
+      </div>
+
+      <div class="field">
+        <label>Emoji do Produto (opcional)</label>
+        <input
+          type="text"
+          id="emojiProduto"
+          placeholder="Ex: 🍗 🥤 🍕 (deixa vazio para padrão)"
+          maxlength="4"
+        />
+      </div>
+
+      <button class="btn-add-produto" onclick="adicionarProduto()">
+        ✅ Adicionar Produto
+      </button>
+    </div>
+
+    <!-- COLUNA DIREITA: Lista de produtos adicionados -->
+    <div class="lista-card">
+      <div class="lista-header">
+        <h2>📦 Produtos Adicionados</h2>
+        <span class="count-badge" id="totalBadge">0 produtos</span>
+      </div>
+
+      <div id="listaProdutos">
+        <div class="lista-vazia" id="listaVazia">
+          <span class="icon">📭</span>
+          <p>Ainda não adicionaste nenhum produto.<br>Usa o formulário ao lado para começar.</p>
+        </div>
+      </div>
+
+      <button class="btn-limpar" id="btnLimpar" onclick="limparTudo()" style="display:none;">
+        🗑️ Remover todos os produtos adicionados
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span class="toast-icon">✅</span>
+  <div class="toast-msg">
+    <strong id="toastTexto">Produto adicionado!</strong>
+    <span>Disponível no site agora.</span>
+  </div>
+</div>
+
+<script>
+  // =============================================
+  // CONFIGURAÇÃO
+  // =============================================
+
+  const SENHA_ADMIN = '1234'; // ← Muda aqui a senha quando quiseres
+
+  const CANTINAS_NOMES = {
+    1: '🍽️ Talatona',
+    2: '🏪 Kilamba',
+    3: '🍗 Zé Maria',
+    4: '🛒 São Paulo',
+    5: '🏬 Viana Centro',
+    6: '🧴 Boa Esperança',
+    7: '🍲 Mestre Pedro',
+    8: '🌊 Praia do Bispo',
+    9: '✈️ Novo Aeroporto',
+    10: '⚡ Rangel Express',
+  };
+
+  // =============================================
+  // LOGIN
+  // =============================================
+
+  function verificarSenha() {
+    const senha = document.getElementById('senhaAdmin').value;
+    const erro  = document.getElementById('erroAdmin');
+
+    if (senha === SENHA_ADMIN) {
+      // Senha correta → mostra painel
+      document.getElementById('loginOverlay').style.display = 'none';
+      document.getElementById('painel').style.display = 'block';
+      carregarLista();
+    } else {
+      // Senha errada → mostra erro e redireciona após 2s
+      erro.style.display = 'block';
+      setTimeout(() => {
+        window.location.href = 'index.html';
+      }, 2000);
+    }
+  }
+
+  function sairAdmin() {
+    window.location.href = 'index.html';
+  }
+
+  // =============================================
+  // ADICIONAR PRODUTO
+  // =============================================
+
+  function adicionarProduto() {
+    const nome     = document.getElementById('nomeProduto').value.trim();
+    const precoRaw = document.getElementById('precoProduto').value.trim();
+    const cantinaId= parseInt(document.getElementById('cantinaProduto').value);
+    const emoji    = document.getElementById('emojiProduto').value.trim() || '📦';
+
+    // Validações
+    if (!nome) {
+      alert('⚠️ Introduz o nome do produto.');
+      document.getElementById('nomeProduto').focus();
+      return;
+    }
+    if (!precoRaw || isNaN(precoRaw) || parseInt(precoRaw) <= 0) {
+      alert('⚠️ Introduz um preço válido.');
+      document.getElementById('precoProduto').focus();
+      return;
+    }
+    if (!cantinaId) {
+      alert('⚠️ Seleciona uma cantina.');
+      document.getElementById('cantinaProduto').focus();
+      return;
+    }
+
+    // Cria o produto
+    const produtos = obterProdutos();
+    const novoProduto = {
+      id:        Date.now(), // ID único baseado no timestamp
+      nome:      nome,
+      preco:     parseInt(precoRaw),
+      emoji:     emoji,
+      cantinaId: cantinaId,
+      cat:       'comida', // categoria padrão
+      desc:      'Produto adicionado pelo administrador.',
+      addedAt:   new Date().toLocaleDateString('pt-AO'),
+    };
+
+    produtos.push(novoProduto);
+    guardarProdutos(produtos);
+
+    // Limpa formulário
+    document.getElementById('nomeProduto').value  = '';
+    document.getElementById('precoProduto').value = '';
+    document.getElementById('cantinaProduto').value = '';
+    document.getElementById('emojiProduto').value = '';
+
+    // Atualiza lista e mostra toast
+    carregarLista();
+    mostrarToast(nome);
+  }
+
+  // =============================================
+  // REMOVER PRODUTO
+  // =============================================
+
+  function removerProduto(id) {
+    const produtos = obterProdutos().filter(p => p.id !== id);
+    guardarProdutos(produtos);
+    carregarLista();
+  }
+
+  function limparTudo() {
+    if (confirm('Tens a certeza? Todos os produtos adicionados serão removidos.')) {
+      guardarProdutos([]);
+      carregarLista();
+    }
+  }
+
+  // =============================================
+  // LOCALSTORAGE
+  // =============================================
+
+  function obterProdutos() {
+    return JSON.parse(localStorage.getItem('cantinaapp_produtos_admin') || '[]');
+  }
+
+  function guardarProdutos(lista) {
+    localStorage.setItem('cantinaapp_produtos_admin', JSON.stringify(lista));
+  }
+
+  // =============================================
+  // RENDERIZAR LISTA
+  // =============================================
+
+  function carregarLista() {
+    const produtos  = obterProdutos();
+    const lista     = document.getElementById('listaProdutos');
+    const vazia     = document.getElementById('listaVazia');
+    const badge     = document.getElementById('totalBadge');
+    const btnLimpar = document.getElementById('btnLimpar');
+
+    badge.textContent = produtos.length + ' produto' + (produtos.length !== 1 ? 's' : '');
+
+    if (produtos.length === 0) {
+      lista.innerHTML = '';
+      lista.appendChild(document.getElementById('listaVazia'));
+      vazia.style.display = 'block';
+      btnLimpar.style.display = 'none';
+      return;
+    }
+
+    vazia.style.display = 'none';
+    btnLimpar.style.display = 'block';
+
+    // Ordena por data de adição (mais recente primeiro)
+    const ordenados = [...produtos].reverse();
+
+    lista.innerHTML = ordenados.map((p, i) => `
+      <div class="produto-item" style="animation-delay:${i * 0.05}s">
+        <div class="produto-item-emoji">${p.emoji}</div>
+        <div class="produto-item-info">
+          <div class="produto-item-nome">${p.nome}</div>
+          <div class="produto-item-meta">
+            ${CANTINAS_NOMES[p.cantinaId] || 'Cantina #' + p.cantinaId}
+            · Adicionado em <span>${p.addedAt}</span>
+          </div>
+        </div>
+        <div class="produto-item-preco">
+          ${p.preco.toLocaleString('pt-AO')} <small>Kz</small>
+        </div>
+        <button class="btn-remover" onclick="removerProduto(${p.id})" title="Remover">🗑️</button>
+      </div>
+    `).join('');
+  }
+
+  // =============================================
+  // TOAST
+  // =============================================
+
+  function mostrarToast(nome) {
+    const toast = document.getElementById('toast');
+    document.getElementById('toastTexto').textContent = '"' + nome + '" adicionado!';
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 2800);
+  }
+</script>
+
+</body>
+</html>
